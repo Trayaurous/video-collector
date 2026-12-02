@@ -33,7 +33,9 @@ docs/                      可以发布的完整静态网站
 
 扩展本机存储、仓库中的 `data/` 和已发布的网站是三个独立位置。扩展点击保存只更新本机；导出只生成下载文件；构建只更新本地 `docs/`；推送并部署成功后，其他设备才能看到更新。
 
-### 1.2 最常用的操作：用导出文件完整替换清单
+### 1.2 手动操作：用导出文件完整替换清单
+
+希望直接选择文件并自动发布，可跳到 1.6；本节解释手动流程与数据替换规则。
 
 1. 在插件中保存修改，再导出所需清单。
 2. 将导出的 `watchlist.json` 放进 `video-collector/data/`，替换同名文件。推荐清单同理，文件名必须是 `recommendations.json`。
@@ -125,6 +127,40 @@ npm run build
 | 推荐列表为空 | 检查 `data/recommendations.json`、`collection` 和 `status`，并清除页面筛选 |
 | 某个文件缺失或校验失败 | 两份正式 JSON 都必须存在且格式正确，构建成功前不要继续发布 |
 
+### 1.6 本地发布页：选择 JSON 后直接发布
+
+在已配置好 GitHub 远端和 Pages 的项目根目录运行：
+
+```text
+npm run publisher
+```
+
+Windows 和 macOS 使用同一条命令，需要 Node.js 20+、Git，以及已配置好的 Git 提交身份与 GitHub 登录。本项目没有 npm 依赖，不需要安装依赖包。浏览器自动打开 [本地发布页](http://127.0.0.1:4174/)，保持终端打开即可。
+
+Windows 也可双击项目根目录的 `Publish Windows.cmd`。macOS 首次运行 `chmod +x "Publish macOS.command"` 后可双击该文件；终端中的 Node.js 需在 PATH 内，若双击未找到 Node.js，直接用上述 npm 命令。结束使用时在终端按 `Ctrl+C`。
+
+1. 选择或拖入一份或两份完整 JSON。`watchlist (1).json`、`recommendations_2.json` 等下载序号会自动移除，也可手动编辑发布文件名。只接受 `watchlist.json` 与 `recommendations.json`，文件内容必须属于对应清单。
+2. 查看新增、移除、修改数量及提交文件。完整替换会同步删除；未上传的另一份清单使用当前 `data/` 内容。统计以最近一次本地提交为基准，包含您已经在 `data/` 做的修改。
+3. 点击“预览构建结果”检查网页。此时构建位于 `.publisher/` 临时目录，正式文件尚未替换。
+4. 点击“确认发布”。工具依次检查远端、备份原文件、替换正式数据及 `docs/`、提交、推送，然后显示 Pages 链接。
+
+如果本地有界面、插件、工具或文档改动，勾选“同时发布项目改动”，核对文件列表后一起发布。没有新 JSON 时也可用此方式发布源码修改，或点击“重新检查”发布已在 `data/` 编辑的清单。工具仅提交列出的项目文件，不会执行无差别的 `git add .`；`json/` 历史导出和其他未列出的文件不会自动加入提交。
+
+“推送完成”表示 GitHub 已接收提交；“新版本已上线”表示工具已从 Pages 读取到本次 `release.json` 标记。等待较久时可点击“查看部署任务”或“检查上线状态”。Pages 地址根据远端推断；存在有效 `docs/CNAME` 时使用自定义域名。工具不会自动启用或修改 GitHub Pages 设置。
+
+发布页只在 `127.0.0.1` 运行，由本机 Node.js 执行文件和 Git 操作；`publisher/` 不会复制到 `docs/`。无需给页面填写 GitHub Token，继续使用电脑现有 Git 凭据。发布使用当前分支及其上游分支，初次使用前确认它与 Pages 配置一致。它不会自动切换分支、合并或强制推送；已有本地未推送提交也会一起推送。
+
+常见情况：
+
+- 推送失败：本地提交保留，点击“重试推送”，不必重新选文件。
+- 提交失败：恢复本次文件写入；原文件备份保存在 `.publisher/backups/`。
+- 远端有本地未包含的更新：先在终端同步仓库并处理冲突，再重新检查。
+- 暂存区已有修改：先完成或取消原来的暂存，再使用发布页，避免混入另一项工作。
+- 预览后继续编辑项目：旧预览失效，重新检查后再发布。
+- 程序意外中断：先重新启动并重试推送；如提示提交前中断，检查工作区和备份并处理 Git 状态后，将 `.publisher/state.json` 另存移走再重新准备。若遗留 `.publisher/publish.lock`，确认没有发布进程后才移除。不要直接丢弃尚未推送的提交。
+
+`.publisher/` 已被 Git 忽略，保存临时预览、发布状态及备份。备份不会自动删除，可在确认上线后自行清理旧备份。浏览器弹窗未打开时，手动访问打印出的本地地址。
+
 ## 第二章：托管到 GitHub Pages
 
 ### 2.1 在哪个文件夹建立 Git 仓库
@@ -198,6 +234,8 @@ git push -u origin main
 ### 2.3 每次更新时要做什么
 
 当前项目没有自定义的自动构建工作流。GitHub 会部署已提交的 `docs/`，不会替本项目自动执行 `npm run build`。因此必须在推送之前完成构建，并把构建结果一起提交。
+
+日常推荐使用 1.6 的本地发布页，它会自动完成下面的构建、提交和推送。首次 Pages 配置完成后不需要每次重新设置。以下命令保留为手动操作方式。
 
 | 本次改动 | 本地需要做什么 | 发布或加载 |
 | --- | --- | --- |
@@ -299,7 +337,7 @@ npm run build
 
 **简化数组不能直接复制成 `data/recommendations.json`。** 正式文件要求带 `schemaVersion`、`updatedAt`、`items` 的完整对象，必须先导入或按 3.4 的完整格式生成。
 
-命令成功后，按第二章预览、提交和发布。CLI 本身不检索视频、不抓取标题或封面、不修改页面布局，也不会自动 Git 提交或推送。检索核实由 agent 的其他工具完成，仓库发布按用户授权范围执行。
+命令成功后，按第二章预览、提交和发布。`videos.mjs` 本身不检索视频、不抓取标题或封面、不修改页面布局，也不会自动 Git 提交或推送。检索核实由 agent 的其他工具完成，仓库发布按用户授权范围执行；自动发布入口见 3.6。
 
 日常操作建议总是显式传 `--list 推荐`。`list`、`update`、`archive`、`export` 不传时默认待看；`add --by agent` 才会默认推荐。另请注意，`--list 推荐` 不会自动替一个数组中的记录补 `collectedBy: "agent"`，所以候选文件必须写明收集者。
 
@@ -382,3 +420,28 @@ Bilibili 支持普通 BV / av 视频及分 P，YouTube 支持具体视频地址�
 ### 3.5 可交给后续 agent 的任务模板
 
 > 阅读本仓库 README.md、AGENT_GUIDE.md 和 TAGS.md。根据我明确表达的偏好检索并核实视频，把候选写成独立 JSON 数组，标记 collectedBy 为 agent、collection 为推荐。说明推荐依据，不冒充本人评分；不确定时 rating 为 null，封面不可用时 cover 为 null。先检查正式推荐清单并 dry-run，按任务要求选择增量导入或完整替换。执行校验和构建，核对展示效果，报告新增、保留、修改或移除的记录。只有任务明确包含发布时，才提交并推送仓库。
+
+### 3.6 agent 的统一发布命令
+
+agent 可以直接调用同一发布核心，无需打开网页或自动点击按钮。完整清单替换并发布：
+
+```text
+node tools/publish.mjs --recommendations "json/recommendations-next.json" --dry-run
+node tools/publish.mjs --recommendations "json/recommendations-next.json"
+```
+
+`--recommendations` / `--watchlist` 明确指定目标，输入文件可使用任意名称，可同时传两者。默认 `replace` 要求完整清单对象；仅追加候选数组时使用保守合并：
+
+```text
+node tools/publish.mjs --recommendations "json/incoming-recommendations.json" --mode merge --dry-run
+node tools/publish.mjs --recommendations "json/incoming-recommendations.json" --mode merge
+```
+
+已经用 `videos.mjs` 或编辑器更新正式数据后，直接 `node tools/publish.mjs` 即可构建、提交并推送。需要同时提交项目源码修改时加 `--site`，也可运行 `npm run publish -- --site`。`--dry-run` 只校验并构建临时预览，不替换正式文件、不创建提交、不推送。报告中的已有提交数量基于本地远端跟踪信息，真正发布时会重新 fetch 检查远端。
+
+```text
+node tools/publish.mjs --retry
+node tools/publish.mjs --status
+```
+
+第一条仅重试已保存的推送；第二条检查上次发布状态和线上标记。正常结果输出 JSON 到 stdout，进度与错误输出到 stderr，失败返回非零退出码。推送成功的 `phase: "pushed"` 不代表部署已经完成；只有 `phase: "live"` 表示本次标记已在线读取。所有发布行为应包含在用户的任务授权内。

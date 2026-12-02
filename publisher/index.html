@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VIDEO LIBRARY — 发布</title>
+  <link rel="stylesheet" href="/design.css"><link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<main class="shell">
+  <header><a class="brand" href="/">VIDEO LIBRARY</a><span class="local"><i></i>本地发布</span></header>
+  <div class="heading"><h1>发布视频清单</h1><a id="site-link" target="_blank" rel="noopener" hidden>查看展示页 ↗</a></div>
+  <p id="setup-error" class="error" role="alert" hidden></p>
+  <div class="workspace">
+    <section class="panel input-panel">
+      <div class="panel-heading"><h2>选择清单</h2><button id="choose" class="text-button">选择 JSON</button><input id="files" type="file" accept=".json,application/json" multiple hidden></div>
+      <div id="dropzone"><span class="plus" aria-hidden="true">＋</span><strong>拖入待看或推荐清单</strong><span>支持同时选择两份文件</span></div>
+      <div id="uploads"></div>
+      <div id="source-option" hidden><label class="check"><input id="include-site" type="checkbox"><span id="source-label">同时发布项目改动</span></label><details><summary>查看改动文件</summary><ul id="source-files" class="file-list"></ul></details></div>
+      <p class="muted note">选中的文件将完整替换对应清单。</p>
+    </section>
+    <section class="panel review-panel">
+      <div class="panel-heading"><h2>本次更新</h2><button id="prepare" class="text-button">重新检查</button></div>
+      <p id="summary-empty" class="muted empty">选择文件后查看更新内容</p>
+      <div id="summary"></div>
+      <p id="plan-error" class="error" role="alert" hidden></p>
+      <details id="commit-details" hidden><summary id="commit-summary"></summary><ul id="commit-files" class="file-list"></ul></details>
+      <a id="preview-link" class="preview" target="_blank" rel="noopener" hidden>预览构建结果 ↗</a>
+      <div class="publish-row"><span id="plan-status" class="muted">尚未准备</span><button id="publish" class="primary" disabled>确认发布</button></div>
+    </section>
+  </div>
+  <section id="progress-panel" class="panel" hidden>
+    <div class="panel-heading"><h2 id="progress-title">发布进度</h2><button id="retry" class="text-button" hidden>重试推送</button></div>
+    <ol id="events" aria-live="polite"></ol><p id="result-message" role="status"></p>
+    <div class="result-links"><a id="result-link" target="_blank" rel="noopener" hidden>打开 GitHub Pages ↗</a><a id="actions-link" target="_blank" rel="noopener" hidden>查看部署任务 ↗</a><button id="check-deployment" class="text-button" hidden>检查上线状态</button></div>
+  </section>
+  <footer><span id="repository">正在读取仓库</span><span id="branch"></span></footer>
+</main>
+</body>
+</html>

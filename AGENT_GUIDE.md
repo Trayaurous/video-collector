@@ -8,7 +8,13 @@
 
 生成候选推荐时优先输出独立 JSON 数组，再用 `node tools/videos.mjs import incoming.json --list 推荐 --dry-run` 查看增量。在用户授权范围内导入。`list --json` 只输出标准 JSON，错误以非零退出码返回。
 
-## 简化输入
+## 自动发布入口
+
+用户任务包含发布时，可使用 `node tools/publish.mjs` 统一完成校验、构建、备份、Git 提交和推送，无需操作浏览器。新完整推荐清单：`node tools/publish.mjs --recommendations incoming.json --dry-run` 检查后，去掉 `--dry-run` 发布；简化数组追加：再加 `--mode merge`。默认完整替换，不能把追加任务误用成替换。
+
+已修改 `data/` 时不需传文件参数；源码有改动时加 `--site`，先检查列出的提交文件。推送失败用 `--retry`，部署确认用 `--status`。结果 stdout 为 JSON，进度 stderr 为文字，失败非零退出码。`pushed` 仅指推送完成，`live` 才是本次 Pages 标记已上线。已有本地提交会一起推送，远端领先或暂存区有修改时停止，不自动合并、清空暂存或强推。`.publisher/` 是被 Git 忽略的本地状态、预览和备份。
+
+## 简化输入格式
 
 ```json
 [

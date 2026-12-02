@@ -11,6 +11,8 @@
     "test": "node --test",
     "validate": "node tools/validate-lists.mjs",
     "build": "node tools/build-site.mjs",
-    "preview": "node tools/preview.mjs"
+    "preview": "node tools/preview.mjs",
+    "publisher": "node tools/publisher.mjs",
+    "publish": "node tools/publish.mjs"
   }
 }

@@ -1,20 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildSite } from '../tools/build-site.mjs';
 import { makeItem, migrateDocument } from '../extension/shared/core.mjs';
 import { selectVideos, carouselSlots, carouselMetrics, wrapIndex } from '../site/model.mjs';
 import { assignVisuals, MOTIFS, PALETTES } from '../site/art.mjs';
 const source = JSON.parse(readFileSync(new URL('../json/watchlist.json',import.meta.url),'utf8'));
-const data = migrateDocument(JSON.parse(readFileSync(new URL('../data/watchlist.json',import.meta.url),'utf8')));
+const data = migrateDocument(source);
 
-test('All thirteen collected videos retain title, reason, rating, provenance and destination',()=>{
-  const built=JSON.parse(readFileSync(new URL('../data/watchlist.json',import.meta.url),'utf8'));
-  for(const old of source.items) {
-    const item=built.items.find(v=>v.id===old.id); assert.ok(item); assert.equal('ratingBasis' in item, false);
-    for(const field of ['url','title','reason','rating','ratedBy','creator','cover','addedAt']) assert.equal(item[field],old[field]);
+test('Building preserves both current collections without depending on a fixed video count',async()=>{
+  const outputDir=await mkdtemp(join(tmpdir(),'video-library-build-'));
+  await buildSite({outputDir});
+  for(const name of ['watchlist.json','recommendations.json']) {
+    const current=migrateDocument(JSON.parse(readFileSync(new URL(`../data/${name}`,import.meta.url),'utf8')));
+    const built=JSON.parse(await readFile(join(outputDir,'data',name),'utf8'));
+    assert.deepEqual(built,current);
   }
 });
-test('Display filters and score sort operate on real data without mutating it',()=>{
+test('Display filters and score sort operate on the historical sample without mutating it',()=>{
   const before=JSON.stringify(data);
   assert.equal(selectVideos(data.items).length,13);
   assert.equal(selectVideos(data.items,{collection:'推荐'}).length,0);
