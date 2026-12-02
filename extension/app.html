@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VIDEO LIBRARY</title><link rel="stylesheet" href="shared/design.css"><link rel="stylesheet" href="app.css"><script type="module" src="app.mjs"></script></head>
+<body>
+<header><div class="brand"><h1>VIDEO LIBRARY</h1></div></header>
+<div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="notice" role="status" aria-live="polite" hidden><span id="notice-text"></span></div>
+<main><section class="editor">
+<form id="video-form">
+<details id="metadata" class="metadata"><summary><span class="read-icon" aria-hidden="true">↧</span><span><strong id="capture-label">读取视频</strong><span id="capture-title">视频信息</span></span><span class="chevron" aria-hidden="true">⌄</span></summary><div class="metadata-fields"><button id="capture" class="plain-button" type="button">重新读取当前视频</button><label>链接<input id="url" name="url" required type="text" placeholder="视频链接"></label><label>标题<input id="title" name="title" required maxlength="10000" placeholder="视频标题"></label><label>作者<input id="creator" name="creator" placeholder="作者或频道"></label></div></details>
+<div class="reason-block"><label for="reason" class="sr-only">推荐理由</label><textarea id="reason" name="reason" rows="3" placeholder="记下值得看的理由"></textarea></div>
+<div class="tags-field" id="tag-picker"><input id="tags" name="tags" type="hidden"><div class="tag-heading"><button id="tags-toggle" type="button" class="plain-button" aria-expanded="false" aria-controls="tags-panel tag-search-field">选择标签 <span aria-hidden="true">⌄</span></button><div id="tag-search-field" hidden><label class="sr-only" for="tag-search">查找或添加标签</label><input id="tag-search" placeholder="查找或添加标签" autocomplete="off" maxlength="80"></div></div><div id="selected-tags" aria-label="已选标签"></div><section id="tags-panel" aria-labelledby="tags-toggle" hidden><div id="tag-options"></div><button id="tag-create" type="button" class="plain-button" hidden></button></section></div>
+<div class="rating-block"><div class="field-heading"><label for="rating">评价</label><output id="rating-output" for="rating">未评分</output><div class="segmented collection-switch" role="group" aria-label="所属清单"><label><input type="radio" name="collection" value="待看" checked>待看</label><label><input type="radio" name="collection" value="推荐">推荐</label></div></div><input id="rating" name="rating" type="range" min="0" max="5" step="1" value="0" aria-label="评价，0 为未评分"><div class="range-ticks" aria-hidden="true"><span>未评分</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>
+<details id="extra-fields" hidden><summary>封面与状态</summary><label>封面<input id="cover" name="cover" placeholder="HTTPS 图片地址"></label><label>状态<select id="status" name="status"><option value="queued">待看</option><option value="watched">已看</option><option value="archived">已归档</option></select></label></details>
+<div class="save-row"><button id="save" class="primary" type="submit">保存</button><button id="export" type="button" class="primary">导出 JSON</button></div>
+</form>
+<footer class="editor-footer"><button id="open-library" type="button">打开收集箱 <span id="compact-count" class="mono">00</span></button></footer>
+</section></main>
+</body></html>

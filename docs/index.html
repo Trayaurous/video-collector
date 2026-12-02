@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="VIDEO LIBRARY"><meta name="theme-color" content="#ece5d6"><title>VIDEO LIBRARY</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./design.css"><link rel="stylesheet" href="./site.css"><script type="module" src="./site.mjs"></script></head>
+<body>
+<div id="ambience" class="ambience" aria-hidden="true"><div class="ambient-layer" id="ambient-a"></div><div class="ambient-layer" id="ambient-b"></div></div>
+<div class="surface" aria-hidden="true"></div>
+<a class="skip" href="#viewport">跳转到视频</a>
+<header class="masthead">
+  <h1><button id="fullscreen-toggle" type="button" aria-label="VIDEO LIBRARY，进入全屏" aria-pressed="false" title="进入全屏">VIDEO LIBRARY</button></h1>
+  <div class="top-controls">
+  <div class="collection-control">
+    <button id="collection-toggle" class="icon-control" aria-label="切换清单，当前待看" title="切换清单" aria-expanded="false" aria-controls="collection-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="1"/><path d="M7 21h14V7m-12 0 5 3-5 3Z"/></svg></button>
+    <div id="collection-panel" class="control-panel collection-panel" role="group" aria-label="选择清单" hidden><button class="collection-tab selected" data-collection="待看" aria-pressed="true">待看 <span id="watch-count" class="mono">00</span></button><button class="collection-tab" data-collection="推荐" aria-pressed="false">推荐 <span id="recommended-count" class="mono">00</span></button></div>
+  </div>
+
+    <button id="filters-toggle" class="icon-control" aria-label="筛选与排序" title="筛选与排序" aria-expanded="false" aria-controls="filters-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M8 3v6m8 0v6M9 15v6" stroke-width="3"/></svg><span id="filter-mark" hidden></span></button>
+    <section id="filters-panel" class="control-panel filters-panel" aria-label="筛选与排序" hidden>
+      <div class="panel-heading"><h2>筛选与排序</h2><button id="reset" class="text-control">重置</button></div>
+      <label>平台<select id="platform"><option value="all">全部平台</option><option value="bilibili">Bilibili</option><option value="youtube">YouTube</option></select></label>
+      <label>排序<select id="sort"><option value="newest">最近收集</option><option value="rating">评分优先</option><option value="oldest">最早收集</option></select></label>
+      <fieldset><legend>标签</legend><div id="tags" class="tags"></div></fieldset>
+    </section>
+  </div>
+</header>
+<div class="stripe identity-stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<main>
+  <section id="deck" class="deck" aria-label="视频浏览">
+    <div id="hover-info" class="hover-info" aria-hidden="true"><p id="hover-reason" hidden></p><h2 id="hover-title"></h2></div>
+    <div id="viewport" class="viewport" tabindex="0" aria-label="循环视频列表，左右方向键切换">
+      <div id="rail" class="rail"></div>
+      <button id="edge-left" class="edge-zone left" aria-label="向左浏览视频"><i></i><i></i><i></i></button>
+      <button id="edge-right" class="edge-zone right" aria-label="向右浏览视频"><i></i><i></i><i></i></button>
+    </div>
+    <div id="hover-meta" class="hover-meta" aria-hidden="true"><span id="meta-platform"></span><span id="meta-author"></span><div id="hover-tags"></div></div>
+  </section>
+  <section id="empty" class="empty-state" hidden><div id="empty-art" aria-hidden="true"></div><p id="empty-title">暂无视频</p><button id="empty-reset" class="text-control" hidden>清除筛选</button></section>
+  <section id="error" class="error-state" role="alert" hidden><p>清单暂时无法加载</p><button id="retry" class="plain-button">重新加载</button></section>
+  <noscript><p class="error-state">请启用 JavaScript 以查看视频清单。</p></noscript>
+</main>
+
+<div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+</body></html>

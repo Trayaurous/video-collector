@@ -1,0 +1,16 @@
+{
+  "name": "video-collector",
+  "version": "3.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first Bilibili / YouTube collector for Edge and Node.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "validate": "node tools/validate-lists.mjs",
+    "build": "node tools/build-site.mjs",
+    "preview": "node tools/preview.mjs"
+  }
+}

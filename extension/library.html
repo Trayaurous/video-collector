@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VIDEO LIBRARY</title><link rel="stylesheet" href="shared/design.css"><link rel="stylesheet" href="app.css"><script type="module" src="library.mjs"></script></head>
+<body class="full library-page"><header><div class="brand"><h1>VIDEO LIBRARY</h1></div></header><div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="notice" role="status" aria-live="polite" hidden><span id="notice-text"></span><button id="undo" type="button" hidden>撤销删除</button></div>
+<main><section class="library"><div class="library-heading"><h2>收集箱 <span id="count" class="mono">00</span></h2><div class="library-actions"><button id="import" class="plain-button">导入 JSON</button><button id="export-watchlist" class="primary">导出待看清单</button><button id="export-recommendations" class="primary">导出推荐清单</button></div></div>
+<input id="import-file" type="file" accept=".json,application/json" hidden>
+<div class="library-toolbar"><div class="segmented" role="group" aria-label="所属清单"><label><input type="radio" name="collection" value="待看" checked>待看</label><label><input type="radio" name="collection" value="推荐">推荐</label></div><label class="search"><span class="sr-only">查找视频</span><input id="search" type="search" placeholder="查找视频"></label></div><div id="list"></div></section></main></body></html>

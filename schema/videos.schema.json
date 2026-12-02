@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VIDEO LIBRARY 视频清单 v3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "updatedAt",
+    "items"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 3
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/video"
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "maxLength": 10000
+    },
+    "video": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "platform",
+        "url",
+        "title",
+        "creator",
+        "reason",
+        "tags",
+        "collection",
+        "collectedBy",
+        "addedAt",
+        "updatedAt",
+        "status",
+        "cover",
+        "rating",
+        "ratedBy",
+        "ratingNote"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(youtube:[A-Za-z0-9_-]{11}|bilibili:(BV[A-Za-z0-9]{10}|av[1-9][0-9]*):p[1-9][0-9]*)$"
+        },
+        "platform": {
+          "enum": [
+            "bilibili",
+            "youtube"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://www\\.(bilibili\\.com/video/|youtube\\.com/watch\\?)"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000,
+          "pattern": "\\S"
+        },
+        "creator": {
+          "$ref": "#/$defs/text"
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "\\S"
+          }
+        },
+        "collection": {
+          "enum": [
+            "待看",
+            "推荐"
+          ]
+        },
+        "collectedBy": {
+          "enum": [
+            "user",
+            "agent"
+          ]
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "watched",
+            "archived"
+          ]
+        },
+        "cover": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          ]
+        },
+        "rating": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          ]
+        },
+        "ratedBy": {
+          "enum": [
+            null,
+            "user",
+            "agent"
+          ]
+        },
+        "ratingNote": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "rating": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "ratedBy": {
+                "type": "null"
+              },
+              "ratingNote": {
+                "const": ""
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "ratedBy": {
+                "enum": [
+                  "user",
+                  "agent"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ratedBy": {
+                "const": "agent"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "properties": {
+                  "ratingNote": {
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "reason": {
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
