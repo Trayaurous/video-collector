@@ -14,7 +14,7 @@ async function handle(message, sender) {
   }
   const stored = await chrome.storage.local.get('document');
   const doc = stored.document ? migrateDocument(stored.document) : emptyDocument();
-  if (stored.document && stored.document.schemaVersion !== doc.schemaVersion) await chrome.storage.local.set({ preMigrationV3Document: stored.document, document: doc });
+  if (stored.document && stored.document.schemaVersion !== doc.schemaVersion) await chrome.storage.local.set({ preMigrationV4Document: stored.document, document: doc });
   if (stored.document?.schemaVersion === doc.schemaVersion && JSON.stringify(stored.document) !== JSON.stringify(doc)) await chrome.storage.local.set({ preTagNormalizationDocument: stored.document, document: doc });
   if (message.type === 'get') return { doc };
   let next, stats;
@@ -34,7 +34,7 @@ async function handle(message, sender) {
   } else if (message.type === 'undo-remove') {
     const { deletedItem } = await chrome.storage.local.get('deletedItem');
     if (!deletedItem) throw new Error('没有可撤销的删除');
-    const { ratingBasis, ...restored } = deletedItem.item;
+    const { ratingBasis, status, ...restored } = deletedItem.item;
     next = structuredClone(doc);
     if (!next.items.some(v => v.id === deletedItem.item.id)) next.items.splice(deletedItem.index, 0, makeItem(restored));
     next.updatedAt = new Date().toISOString();

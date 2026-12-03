@@ -39,13 +39,13 @@ test('Ratings are nullable and retain authorship without a viewing-basis field',
 });
 
 test('Merge is idempotent and preserves user decisions including entire rating group', () => {
-  const before = document(video({ title: '自己的标题', reason: '我的理由', rating: 2, ratingNote: '不喜欢节奏', status: 'archived', tags: ['已有'] }));
+  const before = document(video({ title: '自己的标题', reason: '我的理由', rating: 2, ratingNote: '不喜欢节奏', tags: ['已有'] }));
   const incoming = video({ title: '抓取的新标题', reason: '替换的理由', rating: 5, ratedBy: 'agent', ratingNote: '猜测', creator: '作者', tags: ['新标签'] });
   const result = mergeItems(before, [incoming], later);
   const item = result.doc.items[0];
   assert.equal(item.title, '自己的标题'); assert.equal(item.reason, '我的理由');
   assert.equal(item.rating, 2); assert.equal(item.ratedBy, 'user'); assert.equal('ratingBasis' in item, false); assert.equal(item.ratingNote, '不喜欢节奏');
-  assert.equal(item.status, 'archived'); assert.equal(item.creator, '作者');
+  assert.equal(item.creator, '作者');
   assert.deepEqual(item.tags, ['已有', '新标签']); assert.equal(before.items[0].creator, '');
   const again = mergeItems(result.doc, [incoming], later);
   assert.deepEqual(again.doc, result.doc); assert.equal(again.stats.unchanged, 1);
@@ -93,7 +93,7 @@ test('Version 1 migration preserves evaluation and text while restricting collec
   legacy.collection = '待看清单'; legacy.ratingBasis = 'watched';
   const source = { schemaVersion: 1, updatedAt: now, items: [legacy] };
   const result = migrateDocument(source);
-  assert.equal(result.schemaVersion, 3); assert.equal(result.items[0].collection, '待看');
+  assert.equal(result.schemaVersion, 4); assert.equal(result.items[0].collection, '待看');
   assert.equal(result.items[0].reason, '保留理由'); assert.equal(result.items[0].ratingNote, '原评价');
   assert.equal(result.items[0].updatedAt, now); assert.equal(source.schemaVersion, 1);
   assert.deepEqual(migrateDocument(result), result);
@@ -127,4 +127,20 @@ test('Collection exports isolate saved entries and preserve empty documents', ()
   assert.throws(() => readCollectionDocument(doc, '待看'), /只能包含/);
   assert.deepEqual(readCollectionDocument(collectionDocument(doc, '推荐'), '推荐').items, [recommended]);
   assert.equal(doc.items.length, 2);
+});
+
+test('V3 statuses migrate away without dropping videos or changing user metadata', () => {
+  for (const status of ['queued', 'watched', 'archived']) {
+    const item = video({ rating: 4, reason: '保留评价' });
+    const legacy = { ...document({ ...item, status }), schemaVersion: 3 };
+    const snapshot = structuredClone(legacy);
+    const migrated = migrateDocument(legacy);
+    assert.deepEqual(migrated, document(item));
+    assert.deepEqual(legacy, snapshot);
+    assert.deepEqual(migrateDocument(migrated), migrated);
+    assert.deepEqual(importItems(legacy), [item]);
+    assert.deepEqual(importItems([{ ...item, status }], now), [item]);
+  }
+  assert.throws(() => validateDocument(document({ ...video(), status: 'queued' })), /未知字段/);
+  assert.throws(() => updateItem(document(video()), video().id, { status: 'watched' }), /未知字段/);
 });

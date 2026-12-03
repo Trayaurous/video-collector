@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 const script = fileURLToPath(new URL('../tools/videos.mjs', import.meta.url));
 const url = 'https://youtu.be/M7lc1UVf-VE';
 
-test('CLI lifecycle: add, protected import, explicit rating update, archive, exports and invalid-write rollback', () => {
+test('CLI lifecycle: add, protected import, explicit rating update, exports and invalid-write rollback', () => {
   const directory = mkdtempSync(join(tmpdir(), 'video-collector-cli-'));
   const file = join(directory, 'videos.json');
   const invoke = (...args) => spawnSync(process.execPath, [script, ...args, '--file', file], { encoding: 'utf8', windowsHide: true });
@@ -31,9 +31,10 @@ test('CLI lifecycle: add, protected import, explicit rating update, archive, exp
   const valid = readFileSync(file, 'utf8');
   assert.notEqual(invoke('update', id, '--rating', '6').status, 0); assert.equal(readFileSync(file, 'utf8'), valid);
   assert.notEqual(invoke('add', '--url', url, '--title', 'x', '--typo', 'x').status, 0);
-  success('archive', id);
+  assert.notEqual(invoke('archive', id).status, 0);
+  assert.notEqual(invoke('update', id, '--status', 'watched').status, 0);
   success('validate');
-  assert.equal(JSON.parse(success('list', '--json')).items[0].status, 'archived');
+  assert.equal('status' in JSON.parse(success('list', '--json')).items[0], false);
   success('export', '--format', 'markdown', '--out', join(directory, 'list.md'));
   assert.ok(readFileSync(join(directory, 'list.md'), 'utf8').includes('2/5（user'));
   success('export', '--out', join(directory, 'export.json'));

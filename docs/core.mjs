@@ -1,9 +1,8 @@
 import { normalizeTags, normalizeDocumentTags } from './tags.mjs';
-export const VERSION = 3;
+export const VERSION = 4;
 export const COLLECTIONS = ['待看', '推荐'];
-export const STATUSES = ['queued', 'watched', 'archived'];
 export const RATERS = ['user', 'agent'];
-const fields = ['id', 'platform', 'url', 'title', 'creator', 'reason', 'tags', 'collection', 'collectedBy', 'addedAt', 'updatedAt', 'status', 'cover', 'rating', 'ratedBy', 'ratingNote'];
+const fields = ['id', 'platform', 'url', 'title', 'creator', 'reason', 'tags', 'collection', 'collectedBy', 'addedAt', 'updatedAt', 'cover', 'rating', 'ratedBy', 'ratingNote'];
 const textFields = ['title', 'creator', 'reason', 'collection', 'ratingNote'];
 const ratingFields = ['rating', 'ratedBy', 'ratingNote'];
 const isoNow = () => new Date().toISOString();
@@ -83,7 +82,6 @@ export function validateItem(item) {
   if (!COLLECTIONS.includes(item.collection)) fail('collection 只能是“待看”或“推荐”');
   if (!RATERS.includes(item.collectedBy)) fail('collectedBy 必须是 user 或 agent');
   if (!Array.isArray(item.tags) || item.tags.some(t => typeof t !== 'string' || !t.trim() || t.length > 80) || new Set(item.tags).size !== item.tags.length) fail('tags 必须是不重复的非空字符串数组，单个标签不超过 80 字');
-  if (!STATUSES.includes(item.status)) fail('status 必须是 queued、watched 或 archived');
   if (!timestamp(item.addedAt) || !timestamp(item.updatedAt)) fail('时间必须是包含时区的 ISO 8601 字符串');
   if (Date.parse(item.updatedAt) < Date.parse(item.addedAt)) fail('updatedAt 不能早于 addedAt');
   if (item.cover !== null) {
@@ -108,7 +106,7 @@ export function makeItem(input, now = isoNow()) {
   const item = {
     ...canonical, title: '', creator: '', reason: '', tags: [],
     collection: input.collectedBy === 'agent' ? '推荐' : '待看', collectedBy: 'user',
-    addedAt: now, updatedAt: now, status: 'queued', cover: null,
+    addedAt: now, updatedAt: now, cover: null,
     rating: null, ratedBy: null, ratingNote: '', ...input, ...canonical
   };
   for (const k of textFields) if (typeof item[k] === 'string') item[k] = item[k].trim();
@@ -122,7 +120,7 @@ export function makeItem(input, now = isoNow()) {
 
 export function validateDocument(doc) {
   checkKeys(doc, ['schemaVersion', 'updatedAt', 'items'], '清单');
-  if (doc.schemaVersion !== VERSION) fail('不支持的 schemaVersion，当前版本为 3；旧版文档请先导入迁移');
+  if (doc.schemaVersion !== VERSION) fail('不支持的 schemaVersion，当前版本为 4；旧版文档请先导入迁移');
   if (!timestamp(doc.updatedAt)) fail('清单 updatedAt 必须包含时区');
   if (!Array.isArray(doc.items)) fail('items 必须是数组');
   const seen = new Set();
@@ -139,14 +137,14 @@ export function readJson(text) {
   catch { fail('JSON 格式错误，请检查逗号、引号和括号'); }
 }
 
-// Legacy documents lose only the retired viewing-basis field. Preserve evaluations and timestamps.
+// Remove retired fields from legacy documents; preserve every record and its metadata.
 export function migrateDocument(value) {
   if (value?.schemaVersion === VERSION) return normalizeDocumentTags(validateDocument(value));
   checkKeys(value, ['schemaVersion', 'updatedAt', 'items'], '清单');
-  if (![1, 2].includes(value.schemaVersion) || !Array.isArray(value.items)) fail('无法识别清单版本');
+  if (![1, 2, 3].includes(value.schemaVersion) || !Array.isArray(value.items)) fail('无法识别清单版本');
   const migrated = structuredClone(value);
   migrated.schemaVersion = VERSION;
-  migrated.items = migrated.items.map(({ ratingBasis, ...item }) => value.schemaVersion === 1 ? {
+  migrated.items = migrated.items.map(({ ratingBasis, status, ...item }) => value.schemaVersion === 1 ? {
     ...item, collection: item.collection === '推荐' ? '推荐' : '待看',
     collectedBy: item.ratedBy === 'agent' ? 'agent' : 'user'
   } : item);
@@ -156,7 +154,7 @@ export function migrateDocument(value) {
 // Accept a full exported document or a concise array for agents. Full documents are strict.
 export function importItems(value, now = isoNow()) {
   if (!Array.isArray(value)) return migrateDocument(value).items;
-  const items = value.map(item => makeItem(item, now));
+  const items = value.map(({ status, ...item }) => makeItem(item, now));
   validateDocument({ ...emptyDocument(now), items });
   return items;
 }
@@ -211,7 +209,7 @@ export function serialize(doc) {
 export function toMarkdown(doc) {
   validateDocument(doc);
   const escape = s => s.replace(/[\\`*_{}\[\]()<>#!|]/g, '\\$&').replace(/\r?\n/g, ' ');
-  return '# 视频清单\n\n' + doc.items.map(v => `- [${escape(v.title)}](${v.url})\n  - 推荐理由：${escape(v.reason) || '未填写'}\n  - 评分：${v.rating === null ? '未评分' : `${v.rating}/5（${v.ratedBy}）`}\n  - 清单：${escape(v.collection)}；状态：${v.status}\n`).join('\n');
+  return '# 视频清单\n\n' + doc.items.map(v => `- [${escape(v.title)}](${v.url})\n  - 推荐理由：${escape(v.reason) || '未填写'}\n  - 评分：${v.rating === null ? '未评分' : `${v.rating}/5（${v.ratedBy}）`}\n  - 清单：${escape(v.collection)}\n`).join('\n');
 }
 
 export const COLLECTION_FILES = { '待看': 'watchlist.json', '推荐': 'recommendations.json' };

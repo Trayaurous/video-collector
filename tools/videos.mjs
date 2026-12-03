@@ -15,7 +15,6 @@ init                         新建空清单；已有文件不会覆盖
 add --url URL --title 标题    添加视频，重复时仅补充缺失信息
 import 输入.json [--dry-run]  导入导出文档或简化记录数组，默认保留已有评价
 update ID [字段参数]         显式修改指定条目（ID 从 list 获得）
-archive ID                   将条目标为 archived，不删除数据
 list [--json]                列出所有条目；--json 输出完整 JSON
 validate                     检查 JSON 结构、ID、链接、评分和重复记录
 export [--format json|markdown] [--out 文件] [--force]
@@ -24,7 +23,7 @@ export [--format json|markdown] [--out 文件] [--force]
 字段参数：
 --creator 作者  --reason 推荐理由  --tags "标签1,标签2"  --collection 待看|推荐
 --by user|agent（仅 add：默认 user；agent 默认加入“推荐”）
---status queued|watched|archived  --cover HTTPS地址（空字符串可清除）
+--cover HTTPS地址（空字符串可清除）
 --rating 1..5|null
 --rated-by user|agent  --rating-note 评分说明
 
@@ -37,7 +36,7 @@ import 自动识别单一清单；混合清单请先拆分。
 写入自动保留上一个版本 .bak，使用 .lock 防止并发写入。
 本工具不抓取网页、不联网、不自动发布；完整用法见 README.md。
 `;
-const stringOptions = ['list', 'file', 'url', 'title', 'creator', 'reason', 'tags', 'collection', 'by', 'status', 'cover', 'rating', 'rated-by', 'rating-note', 'format', 'out'];
+const stringOptions = ['list', 'file', 'url', 'title', 'creator', 'reason', 'tags', 'collection', 'by', 'cover', 'rating', 'rated-by', 'rating-note', 'format', 'out'];
 const booleanOptions = ['help', 'json', 'dry-run', 'force'];
 const options = Object.fromEntries([...stringOptions.map(k => [k, { type: 'string' }]), ...booleanOptions.map(k => [k, { type: 'boolean' }])]);
 
@@ -75,7 +74,7 @@ async function mutate(file, transform) {
 function getFields(values) {
   const fields = {};
   if (values.by !== undefined) fields.collectedBy = values.by;
-  for (const key of ['url', 'title', 'creator', 'reason', 'collection', 'status']) if (values[key] !== undefined) fields[key] = values[key];
+  for (const key of ['url', 'title', 'creator', 'reason', 'collection']) if (values[key] !== undefined) fields[key] = values[key];
   if (values.cover !== undefined) fields.cover = values.cover || null;
   if (values.tags !== undefined) fields.tags = values.tags.split(/[,，]/).map(t => t.trim()).filter(Boolean);
   if (values.rating !== undefined) {
@@ -90,13 +89,13 @@ async function main() {
   const { values, positionals } = parseArgs({ options, allowPositionals: true, strict: true });
   const [command, arg, ...extra] = positionals;
   if (values.help || !command) { console.log(help); return; }
-  const fieldArgs = ['title', 'creator', 'reason', 'tags', 'collection', 'status', 'cover', 'rating', 'rated-by', 'rating-note'];
+  const fieldArgs = ['title', 'creator', 'reason', 'tags', 'collection', 'cover', 'rating', 'rated-by', 'rating-note'];
   const allowed = {
-    init: [], add: ['url', 'by', ...fieldArgs], import: ['dry-run'], update: fieldArgs, archive: [],
+    init: [], add: ['url', 'by', ...fieldArgs], import: ['dry-run'], update: fieldArgs,
     list: ['json'], validate: [], export: ['format', 'out', 'force']
   };
   if (!Object.hasOwn(allowed, command)) throw new Error(`未知命令：${command}，使用 --help 查看帮助`);
-  const takesArg = ['import', 'update', 'archive'].includes(command);
+  const takesArg = ['import', 'update'].includes(command);
   if (extra.length || (takesArg ? !arg : arg !== undefined)) throw new Error(`${command} ${takesArg ? '需要且只接受一个文件或 ID 参数' : '不接受位置参数'}`);
   for (const key of Object.keys(values)) if (!['list', 'file', 'help', ...allowed[command]].includes(key)) throw new Error(`${command} 不接受 --${key}`);
   if (values.list !== undefined && !Object.hasOwn(COLLECTION_FILES, values.list)) throw new Error('--list 只能是待看或推荐');
@@ -123,7 +122,7 @@ async function main() {
     const doc = await readDocument(file);
     if (values.json) process.stdout.write(serialize(doc));
     else if (!doc.items.length) console.log('清单为空。使用 add 或 import 添加视频。');
-    else for (const v of doc.items) console.log(`${v.id}\t${v.rating ?? '未评分'}${v.rating === null ? '' : `/5 (${v.ratedBy})`}\t${v.status}\t${v.title.replace(/\s/g, ' ')}`);
+    else for (const v of doc.items) console.log(`${v.id}\t${v.rating ?? '未评分'}${v.rating === null ? '' : `/5 (${v.ratedBy})`}\t${v.title.replace(/\s/g, ' ')}`);
     return;
   }
   if (command === 'export') {
@@ -151,7 +150,7 @@ async function main() {
     });
     console.log(`${values['dry-run'] ? '预览（未写入）' : '已保存'}：新增 ${stats.added}，补充 ${stats.enriched}，保留 ${stats.unchanged}。已有标题、推荐理由和评分不会被覆盖。`);
   } else {
-    const patch = command === 'archive' ? { status: 'archived' } : getFields(values);
+    const patch = getFields(values);
     if (!Object.keys(patch).length) throw new Error('update 至少需要一个修改字段');
     await mutate(file, before => updateItem(before, arg, patch));
     console.log(`已更新：${arg}`);

@@ -143,13 +143,13 @@ try {
   const legacyData = {...realData,schemaVersion:2,items:realData.items.map(v=>({...v,ratingBasis:v.rating===null?null:'expected'}))};
   await evaluate(`await chrome.storage.local.set({document:${JSON.stringify(legacyData)}})`);
   const upgraded = await evaluate(`await chrome.runtime.sendMessage({type:'get'})`);
-  assert.equal(upgraded.doc.schemaVersion,3);
+  assert.equal(upgraded.doc.schemaVersion,4);
   assert.ok(upgraded.doc.items.every(v=>!('ratingBasis' in v)));
-  assert.equal(await evaluate(`(await chrome.storage.local.get('preMigrationV3Document')).preMigrationV3Document.schemaVersion`),2);
-  await evaluate(`await chrome.storage.local.set({document:${JSON.stringify({schemaVersion:3,updatedAt:'2026-12-02T00:00:00Z',items:[]})}})`);
+  assert.equal(await evaluate(`(await chrome.storage.local.get('preMigrationV4Document')).preMigrationV4Document.schemaVersion`),2);
+  await evaluate(`await chrome.storage.local.set({document:${JSON.stringify({schemaVersion:4,updatedAt:'2026-12-02T00:00:00Z',items:[]})}})`);
   // Re-import current data after checking that local migration retains all records.
   const migrated = await evaluate(`await chrome.runtime.sendMessage({type:'import',value:${JSON.stringify(realData)}})`);
-  assert.equal(migrated.doc.schemaVersion, 3); assert.equal(migrated.doc.items.length, 6);
+  assert.equal(migrated.doc.schemaVersion, 4); assert.equal(migrated.doc.items.length, 6);
   await evaluate(`(()=>{const radio=document.querySelector('[name=collection][value=待看]');radio.checked=true;radio.dispatchEvent(new Event('change'));})()`);
   // Library exports ignore the currently visible collection and search query.
   const libraryDownloads = await mkdtemp(join(out,'library-downloads-'));

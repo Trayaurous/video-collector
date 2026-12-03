@@ -16,7 +16,7 @@ function render() {
   if (!items.length) { $('list').append(el('p', q ? '没有匹配的视频' : `暂无${collection}视频`, 'empty')); return; }
   for (const v of items) {
     const card = el('article', undefined, 'card'), top = el('div', undefined, 'card-top');
-    top.append(el('span', `${v.platform.toUpperCase()}${v.status === 'archived' ? ' / 已归档' : ''}`, 'mono'), el('span', v.rating === null ? '未评分' : `${v.rating}/5${v.ratedBy === 'agent' ? ' AGENT' : ''}`, 'rating-label'));
+    top.append(el('span', v.platform.toUpperCase(), 'mono'), el('span', v.rating === null ? '未评分' : `${v.rating}/5${v.ratedBy === 'agent' ? ' AGENT' : ''}`, 'rating-label'));
     const h = el('h3'), a = el('a', v.title); a.href = v.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; h.append(a); card.append(top, h);
     if (v.reason) card.append(el('p', v.reason));
     const bottom = el('div', undefined, 'card-bottom'), actions = el('div', undefined, 'card-actions');

@@ -18,7 +18,7 @@ function syncRating() {
 }
 function fill(item = {}, edit = false) {
   $('video-form').reset(); editing = edit ? structuredClone(item) : null;
-  for (const id of ['url', 'title', 'creator', 'reason', 'cover', 'status']) if (item[id] !== undefined && item[id] !== null) $(id).value = item[id];
+  for (const id of ['url', 'title', 'creator', 'reason', 'cover']) if (item[id] !== undefined && item[id] !== null) $(id).value = item[id];
   tagPicker.set(item.tags || []); $('rating').value = item.rating || 0;
   setRadio('collection', item.collection || '待看');
   $('url').readOnly = edit;
@@ -27,7 +27,7 @@ function fill(item = {}, edit = false) {
 }
 function itemFromForm() {
   const data = {};
-  for (const id of ['url', 'title', 'creator', 'reason', 'status']) data[id] = $(id).value.trim();
+  for (const id of ['url', 'title', 'creator', 'reason']) data[id] = $(id).value.trim();
   data.collection = radio('collection', '待看'); data.collectedBy = editing?.collectedBy || 'user';
   data.tags = $('tags').value.split(/[,，]/).map(t => t.trim()).filter(Boolean); data.cover = $('cover').value.trim() || null;
   data.rating = Number($('rating').value) || null;

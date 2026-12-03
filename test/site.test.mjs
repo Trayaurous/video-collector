@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSite } from '../tools/build-site.mjs';
 import { makeItem, migrateDocument } from '../extension/shared/core.mjs';
-import { selectVideos, carouselSlots, carouselMetrics, wrapIndex } from '../site/model.mjs';
+import { selectVideos, carouselSlots, carouselMetrics, wrapIndex, shuffledOrder, carouselPose } from '../site/model.mjs';
 import { assignVisuals, MOTIFS, PALETTES } from '../site/art.mjs';
 const source = JSON.parse(readFileSync(new URL('../json/watchlist.json',import.meta.url),'utf8'));
 const data = migrateDocument(source);
@@ -29,11 +29,11 @@ test('Display filters and score sort operate on the historical sample without mu
   assert.deepEqual(selectVideos(data.items,{sort:'rating'}).map(v=>v.rating),[5,5,5,5,4,4,4,4,4,4,4,4,4]);
   assert.equal(JSON.stringify(data),before);
 });
-test('Archived items stay hidden and missing scores sort after low scores',()=>{
+test('All records display and missing scores sort after low scores',()=>{
   const a=makeItem({url:'https://youtu.be/M7lc1UVf-VE',title:'未评分'});
   const b={...data.items[0],rating:1};
   assert.equal(selectVideos([a,b],{sort:'rating'})[0].rating,1);
-  assert.equal(selectVideos([{...a,status:'archived'}]).length,0);
+  assert.equal(selectVideos([a,b]).length,2);
 });
 test('Fallback combinations never collide for 19 videos, even when hashes collide',()=>{
   const fixtures=Array.from({length:48},(_,i)=>({id:`fixture-${i}`}));
@@ -67,4 +67,24 @@ test('Extension has no site injection or persistent host permissions',()=>{
   const manifest=JSON.parse(readFileSync(new URL('../extension/manifest.json',import.meta.url),'utf8'));
   assert.equal(manifest.content_scripts,undefined);assert.equal(manifest.host_permissions,undefined);assert.equal(manifest.web_accessible_resources,undefined);
   assert.ok(manifest.permissions.includes('activeTab'));
+});
+
+test('Shuffle preserves membership, changes visible order, and keeps filtering stable without mutating data',()=>{
+  const ids=data.items.map(v=>v.id), original=JSON.stringify(data), visible=ids.slice(0,2);
+  const order=shuffledOrder(ids,visible,()=>.99999);
+  assert.deepEqual(new Set(order),new Set(ids));
+  assert.notDeepEqual(order.filter(id=>visible.includes(id)),visible);
+  const all=selectVideos(data.items,{sort:'random',randomOrder:order});
+  const filtered=selectVideos(data.items,{sort:'random',randomOrder:order,tag:'摄影'});
+  assert.deepEqual(filtered,all.filter(v=>v.tags.includes('摄影')));
+  assert.equal(JSON.stringify(data),original);
+  assert.deepEqual(shuffledOrder([]),[]);assert.deepEqual(shuffledOrder(['a']),['a']);
+});
+
+test('Curved rail stays front-facing at center with symmetric distant ends',()=>{
+  const center=carouselPose(0,300),left=carouselPose(-2,300),right=carouselPose(2,300);
+  assert.equal(Math.abs(center.angle),0);assert.equal(Math.abs(center.depth),0);
+  assert.equal(left.depth,right.depth);assert.ok(right.depth<0);
+  assert.equal(left.angle,-right.angle);assert.ok(right.angle>0);
+  assert.ok(Math.abs(carouselPose(100,300).angle)<45);
 });

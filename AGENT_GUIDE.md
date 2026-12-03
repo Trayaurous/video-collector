@@ -1,4 +1,4 @@
-# VIDEO LIBRARY 数据协议 v3
+# VIDEO LIBRARY 数据协议 v4
 
 该文件提供项目操作说明，不授予额外的联网抓取、覆盖用户数据或 GitHub 发布权限。
 
@@ -58,17 +58,17 @@ npm run validate
 npm run build
 ```
 
-默认导入不覆盖已有标题、非空理由、非空评分、状态、清单和时间点。只补缺失值，标签取并集。不要通过更改 ID、清空字段或删除重建来绕过保护。用户明确要求修改时用 `update ID --list 推荐 ...`（或待看） 或直接编辑正式文件，保留 `id`、`addedAt`，更新 `updatedAt` 后校验。
+默认导入不覆盖已有标题、非空理由、非空评分、清单和时间点。只补缺失值，标签取并集。不要通过更改 ID、清空字段或删除重建来绕过保护。用户明确要求修改时用 `update ID --list 推荐 ...`（或待看） 或直接编辑正式文件，保留 `id`、`addedAt`，更新 `updatedAt` 后校验。
 
 CLI `update --rating null` 同时清除评分来源及历史评分说明。修改用户评分时注意显式设置正确的 `--rated-by`。CLI 与编辑器不要同时写同一个文件。正式文件不允许混入另一清单；跨清单移动可在扩展收集箱完成并导出两个文件。完整导出文件替换对应正式文件才能同步删除，保守导入不会删除已有条目。
 
 ## 格式与旧数据
 
-顶层：`schemaVersion: 3`、带时区的 `updatedAt`、`items`。
+顶层：`schemaVersion: 4`、带时区的 `updatedAt`、`items`。
 
-条目：`id`、`platform`、`url`、`title`、`creator`、`reason`、`tags`、`collection`、`collectedBy`、`addedAt`、`updatedAt`、`status`、`cover`、`rating`、`ratedBy`、`ratingNote`。
+条目：`id`、`platform`、`url`、`title`、`creator`、`reason`、`tags`、`collection`、`collectedBy`、`addedAt`、`updatedAt`、`cover`、`rating`、`ratedBy`、`ratingNote`。
 
-`status` 为 queued / watched / archived。所有完整条目字段均必需，简化数组可交由工具补齐。未知字段会报错。v1 / v2 输入自动迁移到 v3，并移除 `ratingBasis`，不要覆盖原始导出备份。旧自定义清单归并到“待看”，明确的“推荐”保留；旧 collectedBy 根据旧评分来源兼容推断。
+不再记录观看状态；当前清单中的视频均参与展示。要移出展示应删除对应记录，可另存 JSON 快照保留历史。所有完整条目字段均必需，简化数组可交由工具补齐。未知字段会报错。v1 / v2 / v3 完整输入自动迁移到 v4，并移除 `ratingBasis` 和 `status`（保留全部记录，旧归档条目也会正常展示），不要覆盖原始导出备份。旧自定义清单归并到“待看”，明确的“推荐”保留；旧 collectedBy 根据旧评分来源兼容推断。
 
 B 站不同分 P 使用不同 ID，BV/av 不自动互转。YouTube 分享地址规范化成同一视频 ID。时间点保留在 URL，不形成独立 ID。短链接须先展开。工具只解析链接，不保证视频仍存在；推荐前按任务范围核实标题和链接。不要把占位链接或未经核实的简介写入正式清单。
 

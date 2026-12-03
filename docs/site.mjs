@@ -1,5 +1,5 @@
 import { readCollectionDocument, COLLECTION_FILES } from './core.mjs';
-import { selectVideos, carouselMetrics, carouselSlots, wrapIndex } from './model.mjs';
+import { selectVideos, carouselMetrics, carouselSlots, wrapIndex, carouselPose, shuffledOrder } from './model.mjs';
 import { assignVisuals, createArtwork } from './art.mjs';
 
 const $ = id => document.getElementById(id);
@@ -12,6 +12,8 @@ let metrics = carouselMetrics(innerWidth);
 const slots = new Map(), failedCovers = new Set();
 const layers = [$('ambient-a'), $('ambient-b')];
 const emptyVisual = { motif: 3, palette: 0, key: 'empty' };
+const randomOrders = new Map(), shuffleAnimations = new Set();
+let shuffling = false, shuffleEpoch = 0;
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -52,7 +54,7 @@ function showDetails(item) {
   $('meta-author').textContent = item.creator || '作者未填写';
 }
 function setHover(item, logical) {
-  if (edge) return;
+  if (edge || shuffling) return;
   hovered = { item, logical }; velocity = 0; targetPhase = null;
   showDetails(item); background(item); updateCards();
 }
@@ -78,12 +80,15 @@ function updateCards() {
     const node = slots.get(logical);
     const x = innerWidth / 2 - metrics.cardWidth / 2 + (items.length === 1 ? 0 : logical - phase) * metrics.step;
     const active = hovered?.logical === logical;
-    node.style.transform = `translate3d(${x.toFixed(2)}px,${active ? '-8' : '0'}px,0)`;
+    const distance = items.length === 1 ? 0 : logical - phase;
+    const pose = carouselPose(distance, metrics.step);
+    node.style.transform = `translate3d(${x.toFixed(2)}px,${active ? '-8' : '0'}px,0) perspective(${pose.perspective}px) translateZ(${pose.depth.toFixed(2)}px) rotateY(${pose.angle.toFixed(2)}deg)`;
+    node.style.zIndex = String(100 - Math.round(Math.abs(distance) * 10));
     node.classList.toggle('focused', active);
     // Offscreen clones stay out of the keyboard and accessibility order.
     const visible = x + metrics.cardWidth > 0 && x < innerWidth;
     node.setAttribute('aria-hidden', String(!visible));
-    node.querySelector('a').tabIndex = x > innerWidth * .14 && x + metrics.cardWidth < innerWidth * .86 ? 0 : -1;
+    node.querySelector('a').tabIndex = !shuffling && x > innerWidth * .14 && x + metrics.cardWidth < innerWidth * .86 ? 0 : -1;
   }
   $('rail').dataset.phase = phase.toFixed(4);
 }
@@ -110,7 +115,7 @@ function toggleMenu(type) {
 }
 function updateMotion() { document.body.dataset.paused = String(paused); }
 function moveBy(delta) {
-  if (items.length < 2) return;
+  if (items.length < 2 || shuffling) return;
   clearHover(); edge = 0;
   if (reducedMotion.matches) { phase = Math.round(phase) + delta; targetPhase = null; }
   else targetPhase = Math.round(targetPhase ?? phase) + delta;
@@ -119,7 +124,7 @@ function moveBy(delta) {
 }
 function tick(now) {
   const dt = Math.min((now - (lastTime || now)) / 1000, .05); lastTime = now;
-  const available = items.length > 1 && !document.hidden && focusedWindow && !menusOpen();
+  const available = items.length > 1 && !shuffling && !document.hidden && focusedWindow && !menusOpen();
   let changed = false;
   if (available && targetPhase !== null) {
     phase += (targetPhase - phase) * (1 - Math.exp(-dt * 7));
@@ -131,20 +136,24 @@ function tick(now) {
     if (Math.abs(velocity) > .0001) { phase += velocity * dt; changed = true; }
   } else velocity = 0;
   if (changed) updateCards();
-  if (!hovered && now >= resumeAt && !menusOpen()) background(items[wrapIndex(Math.round(phase), items.length)]);
+  if (!hovered && !shuffling && now >= resumeAt && !menusOpen()) background(items[wrapIndex(Math.round(phase), items.length)]);
   requestAnimationFrame(tick);
 }
 function renderTags() {
-  const tags = [...new Set(doc.items.filter(v => v.collection === state.collection && v.status !== 'archived').flatMap(v => v.tags))];
+  const tags = [...new Set(doc.items.filter(v => v.collection === state.collection).flatMap(v => v.tags))];
   $('tags').replaceChildren();
   for (const tag of ['', ...tags]) {
     const button = el('button', tag || '全部'); button.classList.toggle('active', state.tag === tag); button.setAttribute('aria-pressed', String(state.tag === tag));
     button.addEventListener('click', () => { state.tag = tag; render(); }); $('tags').append(button);
   }
 }
-function render() {
+function render(preserveShuffle = false) {
+  if (!preserveShuffle) cancelShuffle();
   hovered = null; edge = 0; velocity = 0; targetPhase = null; phase = 0; showDetails(null);
-  items = selectVideos(doc.items, state); slots.clear(); $('rail').replaceChildren();
+  if (state.sort === 'random' && !randomOrders.has(state.collection)) randomOrders.set(state.collection, shuffledOrder(doc.items.filter(v => v.collection === state.collection).map(v => v.id)));
+  items = selectVideos(doc.items, { ...state, randomOrder: randomOrders.get(state.collection) }); slots.clear(); $('rail').replaceChildren();
+  $('shuffle').disabled = shuffling || items.length < 2;
+  $('sort').value = state.sort;
   $('deck').hidden = !items.length; $('empty').hidden = !!items.length;
   const filtered = state.tag || state.platform !== 'all';
   $('empty-title').textContent = filtered ? '没有匹配的视频' : state.collection === '推荐' ? '暂无推荐' : '暂无待看视频';
@@ -160,6 +169,44 @@ function render() {
   $('announcement').textContent = `${state.collection}，${items.length} 个视频`;
   document.body.dataset.collection = state.collection; document.body.dataset.count = items.length;
 }
+
+function cancelShuffle() {
+  shuffleEpoch++;
+  for (const animation of shuffleAnimations) animation.cancel();
+  shuffleAnimations.clear(); shuffling = false;
+  $('viewport').inert = false; document.body.dataset.shuffling = 'false';
+  $('shuffle').disabled = items.length < 2;
+}
+async function animateShuffle(collapsing) {
+  const center = innerWidth / 2 - metrics.cardWidth / 2;
+  const collapsed = `translate3d(${center}px,0,0) perspective(${metrics.step * 4}px) translateZ(0px) rotateY(0deg)`;
+  const animations = [...slots.values()].map(node => {
+    const frames = [{ transform: node.style.transform }, { transform: collapsed }];
+    const animation = node.animate(collapsing ? frames : frames.reverse(), { duration: collapsing ? 320 : 540, easing: collapsing ? 'cubic-bezier(.55,0,.8,.45)' : 'cubic-bezier(.16,1,.3,1)', fill: 'both' });
+    shuffleAnimations.add(animation); return animation;
+  });
+  await Promise.all(animations.map(animation => animation.finished.catch(() => {})));
+}
+async function shuffleVideos() {
+  if (shuffling || items.length < 2) return;
+  const order = shuffledOrder(doc.items.filter(v => v.collection === state.collection).map(v => v.id), items.map(v => v.id));
+  closeMenus(true); clearHover(); edge = 0; velocity = 0; targetPhase = null;
+  const epoch = ++shuffleEpoch;
+  shuffling = true; $('shuffle').disabled = true; $('viewport').inert = true; document.body.dataset.shuffling = 'true';
+  updateCards();
+  try {
+    if (!reducedMotion.matches) await animateShuffle(true);
+    if (epoch !== shuffleEpoch) return;
+    for (const animation of shuffleAnimations) animation.cancel(); shuffleAnimations.clear();
+    randomOrders.set(state.collection, order); state.sort = 'random'; render(true);
+    if (!reducedMotion.matches) await animateShuffle(false);
+    if (epoch !== shuffleEpoch) return;
+    $('announcement').textContent = `${state.collection}已随机排序，${items.length} 个视频`;
+  } finally {
+    if (epoch === shuffleEpoch) { cancelShuffle(); updateCards(); resumeAt = performance.now() + 1400; }
+  }
+}
+$('shuffle').addEventListener('click', shuffleVideos);
 
 let fullscreenPending = false;
 function syncFullscreen() {
@@ -196,7 +243,7 @@ function resetFilters() { state.tag = ''; state.platform = 'all'; state.sort = '
 $('reset').addEventListener('click', resetFilters); $('empty-reset').addEventListener('click', resetFilters);
 for (const [side, direction] of [['left', -1], ['right', 1]]) {
   const zone = $(`edge-${side}`);
-  zone.addEventListener('pointerenter', () => { if (menusOpen()) return; clearHover(); edge = direction; targetPhase = null; });
+  zone.addEventListener('pointerenter', () => { if (menusOpen() || shuffling) return; clearHover(); edge = direction; targetPhase = null; });
   zone.addEventListener('pointerleave', () => { edge = 0; velocity = 0; resumeAt = performance.now() + 500; });
   zone.addEventListener('click', () => moveBy(direction));
 }
@@ -205,14 +252,14 @@ $('viewport').addEventListener('keydown', event => {
 });
 $('viewport').addEventListener('wheel', event => {
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-  if (!delta || items.length < 2) return; event.preventDefault(); clearHover();
+  if (!delta || items.length < 2 || shuffling) return; event.preventDefault(); clearHover();
   phase += Math.max(-1, Math.min(1, delta / metrics.step)) * .65; velocity = 0; targetPhase = null; resumeAt = performance.now() + 900; updateCards(); background(items[wrapIndex(Math.round(phase), items.length)]);
 }, { passive: false });
-reducedMotion.addEventListener('change', event => { paused = event.matches; velocity = 0; updateMotion(); });
+reducedMotion.addEventListener('change', event => { paused = event.matches; velocity = 0; if (event.matches && shuffling) { for (const animation of shuffleAnimations) animation.finish(); } updateMotion(); });
 document.addEventListener('visibilitychange', () => { lastTime = 0; if (document.hidden) { edge = 0; velocity = 0; } });
 window.addEventListener('blur', () => { focusedWindow = false; edge = 0; velocity = 0; });
 window.addEventListener('focus', () => { focusedWindow = true; resumeAt = performance.now() + 500; });
-window.addEventListener('resize', resize);
+window.addEventListener('resize', () => { if (shuffling) cancelShuffle(); resize(); });
 async function load() {
   $('error').hidden = true;
   try {
@@ -223,7 +270,7 @@ async function load() {
     }));
     doc = { items: documents.flatMap(value => value.items) };
     visuals = assignVisuals(doc.items);
-    const active = doc.items.filter(v => v.status !== 'archived');
+    const active = doc.items;
     $('watch-count').textContent = String(active.filter(v => v.collection === '待看').length).padStart(2, '0');
     $('recommended-count').textContent = String(active.filter(v => v.collection === '推荐').length).padStart(2, '0');
     render(); document.body.dataset.ready = 'true';

@@ -12,7 +12,6 @@
       "rating": 4,
       "ratingNote": "",
       "reason": "新品发布，信息有价值，这位创作者视频质量一向很高",
-      "status": "queued",
       "tags": [
         "评测",
         "摄影"
@@ -33,7 +32,6 @@
       "rating": 5,
       "ratingNote": "",
       "reason": "内容丰富，信息量高，有学习价值",
-      "status": "queued",
       "tags": [
         "设计",
         "编程"
@@ -54,7 +52,6 @@
       "rating": 4,
       "ratingNote": "",
       "reason": "内容丰富，评测合理",
-      "status": "queued",
       "tags": [
         "评测",
         "数码"
@@ -75,7 +72,6 @@
       "rating": 5,
       "ratingNote": "",
       "reason": "内容丰富，画面风格很喜欢，能学到新内容",
-      "status": "queued",
       "tags": [
         "编程"
       ],
@@ -95,7 +91,6 @@
       "rating": 4,
       "ratingNote": "",
       "reason": "评测内容全面，关注新品",
-      "status": "queued",
       "tags": [
         "评测",
         "数码"
@@ -116,7 +111,6 @@
       "rating": 5,
       "ratingNote": "",
       "reason": "内容有价值，结合游戏与UI设计",
-      "status": "queued",
       "tags": [
         "设计",
         "游戏"
@@ -137,7 +131,6 @@
       "rating": 5,
       "ratingNote": "",
       "reason": "画面相当有创意，制作精良",
-      "status": "queued",
       "tags": [
         "设计",
         "声音"
@@ -145,28 +138,6 @@
       "title": "Taxi to the Moon",
       "updatedAt": "2026-12-02T04:57:18.573Z",
       "url": "https://www.bilibili.com/video/BV1dXbRziEP2/"
-    },
-    {
-      "addedAt": "2026-12-02T07:15:56.907Z",
-      "collectedBy": "user",
-      "collection": "待看",
-      "cover": "https://i1.hdslb.com/bfs/archive/a7f4b3e641ca1f7e7abdd62eb37517bb7bf2e54d.jpg@1200w_630h",
-      "creator": "林捂捂",
-      "id": "bilibili:BV1EjxQ6CEL9:p1",
-      "platform": "bilibili",
-      "ratedBy": "user",
-      "rating": 4,
-      "ratingNote": "",
-      "reason": "聚焦新品有时效性，内容丰富，文案有趣",
-      "status": "queued",
-      "tags": [
-        "工程",
-        "数码",
-        "评测"
-      ],
-      "title": "3D打印，你们的皇帝回来了？｜拓竹H3C",
-      "updatedAt": "2026-12-02T07:15:56.907Z",
-      "url": "https://www.bilibili.com/video/BV1EjxQ6CEL9/"
     },
     {
       "addedAt": "2026-12-02T07:17:27.343Z",
@@ -180,7 +151,6 @@
       "rating": 5,
       "ratingNote": "",
       "reason": "内容丰富，选题新鲜，该创作者质量一贯较高",
-      "status": "queued",
       "tags": [
         "科普",
         "解析",
@@ -192,50 +162,47 @@
       "url": "https://www.bilibili.com/video/BV17PsA6eE3C/"
     },
     {
-      "addedAt": "2026-12-02T08:09:55.635Z",
+      "addedAt": "2026-12-03T06:05:59.167Z",
       "collectedBy": "user",
       "collection": "待看",
-      "cover": "https://i1.hdslb.com/bfs/archive/f018da8edd05afb1804960fa3b6a12082a9cb113.jpg@1200w_630h",
-      "creator": "科幻枸杞",
-      "id": "bilibili:BV1jZ7r64Exi:p1",
+      "cover": "https://i0.hdslb.com/bfs/archive/12d71a5265903b241b019074022722d3fcc9a73e.jpg@1200w_630h",
+      "creator": "影视飓风",
+      "id": "bilibili:BV1Sv1CzTEX6:p1",
       "platform": "bilibili",
       "ratedBy": "user",
       "rating": 4,
       "ratingNote": "",
-      "reason": "品类独特，文案有趣，内容丰富",
-      "status": "queued",
+      "reason": "品类新鲜，介绍清晰。这名作者视频质量一向很高",
       "tags": [
         "数码",
-        "评测",
-        "生活"
+        "评测"
       ],
-      "title": "戴智能眼镜的第三年，终于不愿摘下...",
-      "updatedAt": "2026-12-02T08:09:55.635Z",
-      "url": "https://www.bilibili.com/video/BV1jZ7r64Exi/"
+      "title": "超越苹果的MR头显，会是它吗？PICO Space Pro上手",
+      "updatedAt": "2026-12-03T06:07:04.447Z",
+      "url": "https://www.bilibili.com/video/BV1Sv1CzTEX6/"
     },
     {
-      "addedAt": "2026-12-02T08:10:43.253Z",
+      "addedAt": "2026-12-03T06:07:52.612Z",
       "collectedBy": "user",
       "collection": "待看",
-      "cover": "https://i0.hdslb.com/bfs/archive/3dfee9c91023584e6353b48f3ad41e5108350e48.jpg@1200w_630h",
-      "creator": "城市里种树的羊",
-      "id": "bilibili:BV1TQW16BEus:p1",
+      "cover": "https://i2.hdslb.com/bfs/archive/879132220aed2d50709deebb118d2089fc2c3813.jpg@1200w_630h",
+      "creator": "XeKr",
+      "id": "bilibili:BV1iW411o7WJ:p1",
       "platform": "bilibili",
       "ratedBy": "user",
       "rating": 4,
       "ratingNote": "",
-      "reason": "内容实用，提供可直接复用的代码资源",
-      "status": "queued",
+      "reason": "结合游戏与实际建筑理论，内容有价值",
       "tags": [
-        "AI",
-        "编程",
-        "解析"
+        "建筑",
+        "科普",
+        "游戏"
       ],
-      "title": "同一个模型，为什么别人克隆的声音更像真人？｜开口 skill 六步全公开",
-      "updatedAt": "2026-12-02T08:10:43.253Z",
-      "url": "https://www.bilibili.com/video/BV1TQW16BEus/"
+      "title": "【XeKr】【Minecraft x 现代建筑学理论】第一讲：形式美法则",
+      "updatedAt": "2026-12-03T06:07:52.612Z",
+      "url": "https://www.bilibili.com/video/BV1iW411o7WJ/"
     }
   ],
-  "schemaVersion": 3,
-  "updatedAt": "2026-12-02T08:10:43.272Z"
+  "schemaVersion": 4,
+  "updatedAt": "2026-12-03T06:07:52.632Z"
 }

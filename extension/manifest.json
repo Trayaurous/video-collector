@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VIDEO LIBRARY",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "收集 Bilibili 与 YouTube 视频、个人推荐理由和主观评分，分别导出待看与推荐 JSON 清单。",
   "permissions": ["activeTab", "scripting", "storage"],
   "action": {

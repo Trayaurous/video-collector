@@ -15,9 +15,9 @@
 
     <button id="filters-toggle" class="icon-control" aria-label="筛选与排序" title="筛选与排序" aria-expanded="false" aria-controls="filters-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M8 3v6m8 0v6M9 15v6" stroke-width="3"/></svg><span id="filter-mark" hidden></span></button>
     <section id="filters-panel" class="control-panel filters-panel" aria-label="筛选与排序" hidden>
-      <div class="panel-heading"><h2>筛选与排序</h2><button id="reset" class="text-control">重置</button></div>
+      <div class="panel-heading"><h2>筛选与排序</h2><div class="panel-actions"><button id="shuffle" class="shuffle-control" type="button" aria-label="随机排序" title="随机排序"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><g fill="currentColor" stroke="none"><circle cx="8" cy="8" r="1.25"/><circle cx="16" cy="8" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="8" cy="16" r="1.25"/><circle cx="16" cy="16" r="1.25"/></g></svg></button><button id="reset" class="text-control">重置</button></div></div>
       <label>平台<select id="platform"><option value="all">全部平台</option><option value="bilibili">Bilibili</option><option value="youtube">YouTube</option></select></label>
-      <label>排序<select id="sort"><option value="newest">最近收集</option><option value="rating">评分优先</option><option value="oldest">最早收集</option></select></label>
+      <label>排序<select id="sort"><option value="newest">最近收集</option><option value="rating">评分优先</option><option value="oldest">最早收集</option><option value="random" disabled hidden>随机排序</option></select></label>
       <fieldset><legend>标签</legend><div id="tags" class="tags"></div></fieldset>
     </section>
   </div>

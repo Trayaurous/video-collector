@@ -92,6 +92,7 @@ export async function runSiteChecks({ send, evaluate, delay, out, root }) {
   await delay(600);
   assert.equal(await evaluate(`(()=>{const title=document.getElementById('hover-title').getBoundingClientRect();const card=document.querySelector('.video-card.focused').getBoundingClientRect();return card.top-title.bottom>=0&&card.top-title.bottom<=18})()`),true);
   await screenshot('site-carousel-hover.png');
+  assert.ok(await evaluate(`[...document.querySelectorAll('.video-card')].every(n=>n.style.transform.includes('rotateY('))`),'卡片沿远处弯曲');
   const next = await evaluate(`(()=>{const r=[...document.querySelectorAll('.video-card')].find(n=>n.dataset.id!==document.body.dataset.hoveredId && n.getBoundingClientRect().x>innerWidth*.2 && n.getBoundingClientRect().right<innerWidth*.85);const b=r.getBoundingClientRect();return {id:r.dataset.id,x:b.x+b.width/2,y:b.y+50};})()`);
   await move(next.x,next.y);await delay(700);
 
@@ -110,9 +111,26 @@ export async function runSiteChecks({ send, evaluate, delay, out, root }) {
   const menuPhase=await phase();await delay(300);assert.ok(Math.abs(await phase()-menuPhase)<.002,'展开菜单暂停运动');
   await evaluate(`(()=>{document.getElementById('sort').value='rating';document.getElementById('sort').dispatchEvent(new Event('change'));})()`);
   await evaluate(`[...document.querySelectorAll('#tags button')].find(b=>b.textContent==='编程').click()`);
-  assert.equal(await evaluate(`document.body.dataset.count`),'2');
-  assert.equal(await evaluate(`new Set([...document.querySelectorAll('.video-card')].map(c=>c.dataset.id)).size`),2);
-  assert.equal(await evaluate(`document.querySelectorAll('.video-card').length`),9,'两条视频也重复铺满循环');
+  const programmingCount=original.items.filter(v=>v.tags.includes('编程')).length;
+  assert.equal(await evaluate(`document.body.dataset.count`),String(programmingCount));
+  assert.equal(await evaluate(`new Set([...document.querySelectorAll('.video-card')].map(c=>c.dataset.id)).size`),Math.min(9,programmingCount));
+  assert.equal(await evaluate(`document.querySelectorAll('.video-card').length`),programmingCount>1?9:programmingCount,'小清单也重复铺满循环');
+  const logicalOrder=()=>evaluate(`[...document.querySelectorAll('.video-card')].filter(n=>Number(n.dataset.logical)>=0).sort((a,b)=>Number(a.dataset.logical)-Number(b.dataset.logical)).map(n=>n.dataset.id)`);
+  const beforeShuffle=await logicalOrder();
+  await evaluate(`document.getElementById('shuffle').click()`);
+  assert.equal(await evaluate(`document.getElementById('filters-panel').hidden`),true);
+  assert.equal(await evaluate(`document.body.dataset.shuffling`),'true');
+  assert.equal(await evaluate(`document.getElementById('viewport').inert`),true);
+  await delay(230);await screenshot('site-shuffle-collapse.png');
+  await delay(850);
+  assert.equal(await evaluate(`document.body.dataset.shuffling`),'false');
+  assert.equal(await evaluate(`document.getElementById('viewport').inert`),false);
+  assert.equal(await evaluate(`document.getElementById('sort').value`),'random');
+  assert.notDeepEqual(await logicalOrder(),beforeShuffle);
+  assert.equal(await evaluate(`document.body.dataset.count`),String(programmingCount));
+  await screenshot('site-shuffle-expanded.png');
+  await evaluate(`document.getElementById('filters-toggle').click()`);
+  const stableOrder=await logicalOrder();await delay(300);assert.deepEqual(await logicalOrder(),stableOrder);
   await evaluate(`document.getElementById('filters-toggle').click()`);
   await evaluate(`document.getElementById('collection-toggle').click()`);
   assert.equal(await evaluate(`document.getElementById('collection-panel').hidden`),false);
@@ -144,9 +162,11 @@ export async function runSiteChecks({ send, evaluate, delay, out, root }) {
   assert.equal(await evaluate(`document.querySelectorAll('.video-card .visual svg').length`),9);
 
   fixture={...original,items:[{...original.items[0],cover:null}]};await navigate();
+  assert.equal(await evaluate(`document.getElementById('shuffle').disabled`),true);
   assert.equal(await evaluate(`document.querySelectorAll('.video-card').length`),1);
   assert.equal(await evaluate(`document.getElementById('edge-left').hidden`),true);
   fixture={...original,items:[]};await navigate();
+  assert.equal(await evaluate(`document.getElementById('shuffle').disabled`),true);
   assert.equal(await evaluate(`document.querySelectorAll('.card-link').length`),0);
   assert.equal(await evaluate(`document.body.dataset.backgroundId`),'empty');
 
@@ -155,11 +175,23 @@ export async function runSiteChecks({ send, evaluate, delay, out, root }) {
   assert.equal(await evaluate(`document.body.dataset.paused`),'true');
 
   const reduced=await phase();await delay(800);assert.equal(await phase(),reduced);
+  await evaluate(`(()=>{document.getElementById('filters-toggle').click();document.getElementById('shuffle').click();})()`);
+  assert.equal(await evaluate(`document.body.dataset.shuffling`),'false');
+  assert.equal(await evaluate(`document.getElementById('sort').value`),'random');
+  assert.equal(await evaluate(`document.getElementById('viewport').inert`),false);
   await evaluate(`document.getElementById('viewport').focus()`);
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
   await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
   assert.equal(await phase(),1,'减少动画模式下方向键直接切换');
   await send('Emulation.setEmulatedMedia',{features:[]});await navigate();
+  assert.equal(await evaluate(`document.getElementById('sort').value`),'newest','刷新恢复默认排序');
+  await evaluate(`(()=>{document.getElementById('filters-toggle').click();document.getElementById('shuffle').click();})()`);
+  await delay(120);
+  await send('Emulation.setDeviceMetricsOverride',{width:1360,height:900,deviceScaleFactor:1,mobile:false});
+  await delay(150);
+  assert.equal(await evaluate(`document.body.dataset.shuffling`),'false','调整窗口可安全结束动画');
+  assert.equal(await evaluate(`document.getElementById('viewport').inert`),false);
+  await navigate();
   for(const [width,height] of [[1280,720],[1920,1080],[2560,1440]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await delay(100);
     assert.ok(await visibleCount()<=6);

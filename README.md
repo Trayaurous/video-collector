@@ -1,6 +1,6 @@
 # VIDEO LIBRARY 使用文档
 
-适用版本：3.3.0；JSON 格式版本：`schemaVersion: 3`。本文的命令默认在 `video-collector` 文件夹中运行，PowerShell 与 macOS 终端均可运行 Node.js 和 Git 命令；切换目录时使用各自机器上的实际路径。
+适用版本：3.4.0；JSON 格式版本：`schemaVersion: 4`。本文的命令默认在 `video-collector` 文件夹中运行，PowerShell 与 macOS 终端均可运行 Node.js 和 Git 命令；切换目录时使用各自机器上的实际路径。
 
 ## 第一章：用 JSON 控制视频展示页
 
@@ -58,7 +58,7 @@ macOS 只需将第一行改为本机项目路径，例如 `cd ~/Projects/video-c
 
 ```json
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "updatedAt": "2026-12-02T08:00:00.000Z",
   "items": []
 }
@@ -80,16 +80,19 @@ npm run preview
 
 - 点击 `VIDEO LIBRARY` 切换全屏，或按 Esc 退出全屏。
 - 右上角清单图标切换待看 / 推荐；其右侧按钮展开标签、平台筛选与排序。
+- 筛选面板标题行的骰子可随机排序：点击后面板关闭，视频卡片收拢到中央，再按新顺序展开。筛选条件保留，再点一次可重新洗牌；不足两条时按钮不可用。
+- 随机顺序仅保存在当前页面内，筛选时保持相对顺序；选择其他排序或重置可退出，刷新恢复默认排序，不改写 JSON。系统启用“减少动态效果”时直接切换顺序。
 - 鼠标进入视频带左右模糊区域时滚动，也可使用滚轮或左右方向键。
 - 悬停显示标题、平台、作者、标签；推荐清单还显示推荐理由。
 - 点击视频打开原平台。评分不直接展示，但可用于排序。
+
+当前格式为 v4，不再记录视频观看状态。旧版 v1–v3 完整 JSON 导入时自动移除 `status` 和旧 `ratingBasis` 字段，保留全部视频、评价及时间。旧归档记录也会作为普通视频展示；需要退出展示的记录应从当前清单移除。插件重新加载后会迁移本机数据，并保留迁移前的本地备份。`json/` 中的历史导出无需改写。
 
 ### 1.4 哪些 JSON 字段会影响页面
 
 | 字段 | 对页面的影响 |
 | --- | --- |
 | `collection` | 只能是 `待看` 或 `推荐`，必须与所属文件一致 |
-| `status` | `queued` 和 `watched` 都会展示；`archived` 隐藏。标为已看并不会自动移出清单 |
 | `title` | 悬停时显示的标题 |
 | `url` | 点击后打开的视频链接 |
 | `creator` | 视频带下方的作者信息 |
@@ -113,7 +116,7 @@ npm run validate
 npm run build
 ```
 
-`--dry-run` 只报告合并结果，不写文件。实际导入按视频 ID 去重，只新增或补缺，保留已有标题、非空推荐理由、非空评分、状态和清单归属，标签取并集。
+`--dry-run` 只报告合并结果，不写文件。实际导入按视频 ID 去重，只新增或补缺，保留已有标题、非空推荐理由、非空评分和清单归属，标签取并集。
 
 因此，**导入不是完整同步**：它不会删除旧视频，也不会用新导出的评分覆盖旧评分，更不会通过一个空清单清空原文件。若目标是“网页完全采用这次导出的内容”，使用 1.2 的完整替换流程。
 
@@ -124,7 +127,7 @@ npm run build
 | 文件放进 `json/`，网页没变化 | 将其替换到 `data/`，或用 CLI 导入，再构建 |
 | 修改了 `data/`，预览仍是旧清单 | 运行 `npm run build` 后刷新 |
 | 删除或修改的视频在导入后没有按预期变化 | 导入会保留旧记录；改用完整替换或显式 `update` |
-| 推荐列表为空 | 检查 `data/recommendations.json`、`collection` 和 `status`，并清除页面筛选 |
+| 推荐列表为空 | 检查 `data/recommendations.json`、`collection`，并清除页面筛选 |
 | 某个文件缺失或校验失败 | 两份正式 JSON 都必须存在且格式正确，构建成功前不要继续发布 |
 
 ### 1.6 本地发布页：选择 JSON 后直接发布
@@ -339,9 +342,9 @@ npm run build
 
 命令成功后，按第二章预览、提交和发布。`videos.mjs` 本身不检索视频、不抓取标题或封面、不修改页面布局，也不会自动 Git 提交或推送。检索核实由 agent 的其他工具完成，仓库发布按用户授权范围执行；自动发布入口见 3.6。
 
-日常操作建议总是显式传 `--list 推荐`。`list`、`update`、`archive`、`export` 不传时默认待看；`add --by agent` 才会默认推荐。另请注意，`--list 推荐` 不会自动替一个数组中的记录补 `collectedBy: "agent"`，所以候选文件必须写明收集者。
+日常操作建议总是显式传 `--list 推荐`。`list`、`update`、`export` 不传时默认待看；`add --by agent` 才会默认推荐。另请注意，`--list 推荐` 不会自动替一个数组中的记录补 `collectedBy: "agent"`，所以候选文件必须写明收集者。
 
-### 3.3 更新既有视频、隐藏视频与导出
+### 3.3 更新既有视频与导出
 
 先用 `list` 找到 ID，再修改已有记录。例如以下命令作用于示例 ID，实际操作换成目标视频的 ID：
 
@@ -349,12 +352,11 @@ npm run build
 node tools/videos.mjs list --list 推荐
 node tools/videos.mjs update "bilibili:BV1ZtLq6kEJY:p1" --list 推荐 --tags "AI,科普" --reason "在这里填写更新后的推荐依据"
 node tools/videos.mjs update "bilibili:BV1ZtLq6kEJY:p1" --list 推荐 --rating 4 --rated-by agent --reason "在这里说明与用户偏好的契合依据"
-node tools/videos.mjs archive "bilibili:BV1ZtLq6kEJY:p1" --list 推荐
 npm run validate
 npm run build
 ```
 
-这些命令分别展示编辑、评分和隐藏操作，不要求每次全部执行；最后的 `archive` 会让这条视频不再显示。恢复时用 `update ID --list 推荐 --status queued`。清除评分用 `update ID --list 推荐 --rating null`。
+这些命令分别展示编辑和评分操作，不要求每次全部执行。清除评分用 `update ID --list 推荐 --rating null`。要让视频退出展示，从对应清单删除该记录后重新发布即可；需要保留历史时，可先备份完整 JSON。
 
 `update --tags` 替换该记录的标签；`import` 则合并标签并保留旧评价。修改已有用户评分应有明确授权，不能为了覆盖而换 ID 或删掉重建。
 
@@ -386,7 +388,7 @@ node tools/videos.mjs validate --list 推荐 --file "json/recommendations-next.j
 
 ```json
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "updatedAt": "2026-12-02T08:00:00.000Z",
   "items": [
     {
@@ -401,7 +403,6 @@ node tools/videos.mjs validate --list 推荐 --file "json/recommendations-next.j
       "collectedBy": "agent",
       "addedAt": "2026-12-02T08:00:00.000Z",
       "updatedAt": "2026-12-02T08:00:00.000Z",
-      "status": "queued",
       "cover": null,
       "rating": null,
       "ratedBy": null,
